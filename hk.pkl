@@ -4,9 +4,6 @@ import ".loqui/hk/gate.pkl"
 // Tests and embeds read from these trees as well as the Go sources.
 local goInputs = List("**/*.go", "go.mod", "go.sum", "cmd/**", "internal/**", "docs/**", "examples/**", "tests/**")
 
-// Git exports GIT_DIR and friends to hooks; the suites and VCS stamping run git.
-local unsetGit = "unset $(git rev-parse --local-env-vars); "
-
 local noCgo = new Mapping<String, String> { ["CGO_ENABLED"] = "0" }
 
 hooks = gate.standard(
@@ -14,24 +11,24 @@ hooks = gate.standard(
     ["go-vet"] {
       glob = goInputs
       env = noCgo
-      check = unsetGit + "go vet ./..."
+      check = "go vet ./..."
     }
   },
   new Mapping<String, Step> {
     ["go-build"] {
       glob = goInputs
       env = noCgo
-      check = unsetGit + "go build ./..."
+      check = "go build ./..."
     }
     ["go-test"] {
       glob = goInputs
       env = noCgo
-      check = unsetGit + "go test ./..."
+      check = "go test ./..."
     }
     ["scrut"] {
       glob = goInputs.add("mise.toml")
       env = noCgo
-      check = unsetGit + "mise run test:integration"
+      check = "mise run test:integration"
     }
   },
   new Mapping<String, Step> {

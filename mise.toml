@@ -17,7 +17,11 @@ run = "go test ./internal/... ./cmd/..."
 [tasks."test:integration"]
 description = "Run scrut integration tests"
 depends = ["build"]
-run = "PATH=$PWD:$PATH scrut test tests/*.md"
+run = '''
+# Git exports GIT_DIR and its kin to hooks; left set, the suites' git commands act on this repository.
+unset $(git rev-parse --local-env-vars)
+PATH=$PWD:$PATH scrut test tests/*.md
+'''
 
 [tasks."test:acceptance"]
 description = "Run live harness acceptance tests (claude -p, codex exec); TROPOS=<checkout> links a local Tropos"

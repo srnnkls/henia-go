@@ -3,7 +3,6 @@ package lint_test
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -11,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/srnnkls/henia/internal/gittest"
 	"github.com/srnnkls/henia/internal/lint"
 	"github.com/srnnkls/henia/internal/slots"
 )
@@ -112,9 +112,7 @@ func TestEmptyHeadingsAreIgnored(t *testing.T) {
 
 func TestGitIgnoredPathsAreSkipped(t *testing.T) {
 	root := t.TempDir()
-	if out, err := exec.Command("git", "init", "-q", root).CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v: %s", err, out)
-	}
+	gittest.Run(t, root, "init", "-q")
 	write(t, root, ".gitignore", "vendored/\nnotes.md\n")
 	write(t, root, "skills/one/SKILL.md", "---\nname: one\ndescription: First skill\n---\n\nBody.\n")
 	write(t, root, "vendored/guide/SKILL.md", "---\nname: guide\ndescription: Vendored guide\n---\n\n[broken](absent.md)\n")
