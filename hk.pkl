@@ -1,0 +1,40 @@
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+import ".loqui/hk/gate.pkl"
+
+// Tests and embeds read from these trees as well as the Go sources.
+local goInputs = List("**/*.go", "go.mod", "go.sum", "cmd/**", "internal/**", "docs/**", "examples/**", "tests/**")
+
+local noCgo = new Mapping<String, String> { ["CGO_ENABLED"] = "0" }
+
+hooks = gate.standard(
+  new Mapping<String, Step> {
+    ["go-vet"] {
+      glob = goInputs
+      env = noCgo
+      check = "go vet ./..."
+    }
+  },
+  new Mapping<String, Step> {
+    ["go-build"] {
+      glob = goInputs
+      env = noCgo
+      check = "go build ./..."
+    }
+    ["go-test"] {
+      glob = goInputs
+      env = noCgo
+      check = "go test ./..."
+    }
+    ["scrut"] {
+      glob = goInputs.add("mise.toml")
+      env = noCgo
+      check = "mise run test:integration"
+    }
+  },
+  new Mapping<String, Step> {
+    ["gofmt"] {
+      glob = List("**/*.go")
+      fix = "gofmt -w {{files}}"
+    }
+  }
+)

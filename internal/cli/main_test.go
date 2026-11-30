@@ -3,9 +3,12 @@ package cli
 import (
 	"os"
 	"testing"
+
+	"github.com/srnnkls/henia/internal/gittest"
 )
 
 func TestMain(m *testing.M) {
+	gittest.Isolate()
 	dir, err := os.MkdirTemp("", "henia-cli-config")
 	if err != nil {
 		panic(err)

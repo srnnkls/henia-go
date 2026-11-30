@@ -4,26 +4,12 @@ import (
 	"bytes"
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
+	"github.com/srnnkls/henia/internal/gittest"
 	"github.com/srnnkls/henia/internal/library"
 )
-
-func gitIn(t *testing.T, dir string, args ...string) string {
-	t.Helper()
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(),
-		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
-	}
-	return strings.TrimSpace(string(out))
-}
 
 func TestCheckoutsSwitchToALockThatDropsADeployedFile(t *testing.T) {
 	if os.Getenv("HENIA_PHORA") == "" {
@@ -36,9 +22,9 @@ func TestCheckoutsSwitchToALockThatDropsADeployedFile(t *testing.T) {
 	pkg := filepath.Join(root, "pkg")
 	fixture(t, filepath.Join(pkg, "skills", "pkg", "SKILL.md"), "---\nname: pkg\ndescription: pkg.\n---\n")
 	fixture(t, filepath.Join(pkg, "extra.txt"), "dropped later\n")
-	gitIn(t, pkg, "init", "-q", "-b", "main")
-	gitIn(t, pkg, "add", "-A")
-	gitIn(t, pkg, "commit", "-q", "-m", "first")
+	gittest.Run(t, pkg, "init", "-q", "-b", "main")
+	gittest.Run(t, pkg, "add", "-A")
+	gittest.Run(t, pkg, "commit", "-q", "-m", "first")
 	manifest := "[dependencies.pkg]\ngit = \"file://" + pkg + "\"\nbranch = \"main\"\n"
 	checkouts := map[string]string{}
 	for _, name := range []string{"a", "b"} {
@@ -64,8 +50,8 @@ func TestCheckoutsSwitchToALockThatDropsADeployedFile(t *testing.T) {
 	}
 	sync("a", false)
 	copyLock("a", "b")
-	gitIn(t, pkg, "rm", "-q", "extra.txt")
-	gitIn(t, pkg, "commit", "-q", "-m", "drop extra")
+	gittest.Run(t, pkg, "rm", "-q", "extra.txt")
+	gittest.Run(t, pkg, "commit", "-q", "-m", "drop extra")
 	sync("b", true)
 
 	copyLock("b", "a")

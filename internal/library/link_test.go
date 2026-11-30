@@ -2,27 +2,20 @@ package library
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/srnnkls/henia/internal/gittest"
 )
 
 func TestLinkResourcesLinksDeclaredResourcesOutOfGit(t *testing.T) {
 	root := t.TempDir()
-	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
+	gittest.Run(t, root, "init", "-q")
 	skill := filepath.Join(root, "skills/loqui")
 	write(t, filepath.Join(skill, "SKILL.md"), "---\nname: loqui\nhenia:\n  resources:\n    package:\n      languages/: languages/\n---\n")
 	write(t, filepath.Join(root, "languages/python/README.md"), "# Python\n")
-	status := func() string {
-		out, err := exec.Command("git", "-C", root, "status", "--porcelain", "--untracked-files=all").Output()
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(out)
-	}
+	status := func() string { return gittest.Run(t, root, "status", "--porcelain", "--untracked-files=all") }
 	before := status()
 
 	if err := LinkResources(root, true); err != nil {

@@ -3,12 +3,12 @@ package deps
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
+	"github.com/srnnkls/henia/internal/gittest"
 )
 
 // realPhora returns the phora binary HENIA_PHORA names, or skips the test.
@@ -22,19 +22,6 @@ func realPhora(t *testing.T) {
 	}
 }
 
-func git(t *testing.T, dir string, args ...string) string {
-	t.Helper()
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(),
-		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
-	}
-	return strings.TrimSpace(string(out))
-}
-
 // commitPackage writes files into the repository at dir and commits them,
 // creating the repository on first use; it returns the new commit.
 func commitPackage(t *testing.T, dir string, files map[string]string) string {
@@ -43,7 +30,7 @@ func commitPackage(t *testing.T, dir string, files map[string]string) string {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		git(t, dir, "init", "-q", "-b", "main")
+		gittest.Run(t, dir, "init", "-q", "-b", "main")
 	}
 	for name, content := range files {
 		path := filepath.Join(dir, name)
@@ -54,9 +41,9 @@ func commitPackage(t *testing.T, dir string, files map[string]string) string {
 			t.Fatal(err)
 		}
 	}
-	git(t, dir, "add", "-A")
-	git(t, dir, "commit", "-q", "-m", "update")
-	return git(t, dir, "rev-parse", "HEAD")
+	gittest.Run(t, dir, "add", "-A")
+	gittest.Run(t, dir, "commit", "-q", "-m", "update")
+	return gittest.Run(t, dir, "rev-parse", "HEAD")
 }
 
 func lockedCommits(t *testing.T, lock string) map[string]string {
@@ -125,7 +112,7 @@ func TestUpdatePastAStaleStoreThatDeclaresADependencyDifferently(t *testing.T) {
 	root := t.TempDir()
 	leaf := filepath.Join(root, "leaf")
 	commitPackage(t, leaf, map[string]string{"skills/leaf/SKILL.md": "---\nname: leaf\n---\n"})
-	git(t, leaf, "branch", "dev")
+	gittest.Run(t, leaf, "branch", "dev")
 	middle := filepath.Join(root, "middle")
 	declares := func(branch string) map[string]string {
 		return map[string]string{
@@ -233,7 +220,7 @@ func TestSyncPlacesPackageResourcesInsideTheirSkill(t *testing.T) {
 					t.Errorf("%s is deployed outside its skill", path)
 				}
 			}
-			if status := git(t, pkg, "status", "--porcelain", "--untracked-files=all"); status != "" {
+			if status := gittest.Run(t, pkg, "status", "--porcelain", "--untracked-files=all"); status != "" {
 				t.Errorf("sync changed the package checkout:\n%s", status)
 			}
 		})
@@ -274,7 +261,7 @@ func TestSyncLinkedPackageGainingResourcesLeavesItsCheckoutAlone(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(scope.Store, "loqui", "skills", "loqui", "languages", "python", "README.md")); err != nil {
 		t.Errorf("the resource is not deployed into its skill: %v", err)
 	}
-	if status := git(t, pkg, "status", "--porcelain", "--untracked-files=all"); status != "" {
+	if status := gittest.Run(t, pkg, "status", "--porcelain", "--untracked-files=all"); status != "" {
 		t.Errorf("sync changed the linked checkout:\n%s", status)
 	}
 }
