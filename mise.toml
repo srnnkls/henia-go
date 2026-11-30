@@ -32,3 +32,6 @@ run = [
   "echo ${usage_version} > internal/deps/phora.version",
   "go test ./internal/deps -run TestPinnedRelease",
 ]
+
+[tasks.loqui]
+file = "git::https://github.com/srnnkls/loqui.git//bin/loqui?ref=ecd027b20a814f1102991a823cbd940884fa901c"
