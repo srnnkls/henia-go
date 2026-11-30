@@ -26,7 +26,11 @@ PATH=$PWD:$PATH scrut test tests/*.md
 [tasks."test:acceptance"]
 description = "Run live harness acceptance tests (claude -p, codex exec); TROPOS=<checkout> links a local Tropos"
 depends = ["build"]
-run = "PATH=$PWD:$PATH scrut test --timeout-seconds 900 tests/acceptance/*.md"
+run = '''
+# Git exports GIT_DIR and its kin to hooks; left set, the suites' git commands act on this repository.
+unset $(git rev-parse --local-env-vars)
+PATH=$PWD:$PATH scrut test --timeout-seconds 900 tests/acceptance/*.md
+'''
 
 [tasks."phora:pin"]
 description = "Pin the phora release henia fetches when phora is missing: mise run phora:pin 0.4.3"
